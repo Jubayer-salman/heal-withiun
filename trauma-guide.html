@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Heal Within — Your Trauma Companion</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f7f8fc;
+    --white: #ffffff;
+    --surface: #f0f2f8;
+    --border: #e4e7f0;
+    --accent: #5b7cf6;
+    --accent-light: #eef1fe;
+    --accent2: #34c98e;
+    --text: #1a1c2e;
+    --muted: #8b90a7;
+    --shadow: 0 2px 16px rgba(91,124,246,0.10);
+    --danger: #f06292;
+    --warn: #ffb347;
+    --safe: #34c98e;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body {
+    background: var(--bg);
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-weight: 400;
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  .topbar {
+    width:100%; background:var(--white);
+    border-bottom:1px solid var(--border);
+    padding:14px 24px;
+    display:flex; align-items:center; gap:10px;
+    position:sticky; top:0; z-index:100;
+  }
+  .avatar {
+    width:36px; height:36px;
+    background:linear-gradient(135deg,#5b7cf6,#a78bfa);
+    border-radius:50%;
+    display:flex; align-items:center; justify-content:center;
+    font-size:18px; flex-shrink:0;
+  }
+  .topbar-info strong { font-size:15px; display:block; }
+  .topbar-info span { font-size:12px; color:var(--accent2); }
+  .progress-wrap {
+    margin-left:auto; display:flex; align-items:center; gap:10px;
+    font-size:12px; color:var(--muted);
+  }
+  .prog-bar { width:100px; height:6px; background:var(--surface); border-radius:3px; overflow:hidden; }
+  .prog-fill {
+    height:100%; background:linear-gradient(90deg,#5b7cf6,#a78bfa);
+    border-radius:3px; transition:width 0.4s ease;
+  }
+  .chat-window {
+    width:100%; max-width:740px; flex:1;
+    padding:24px 16px 120px;
+    display:flex; flex-direction:column; gap:0;
+  }
+  .msg { display:flex; gap:10px; margin-bottom:20px; animation:msgIn 0.35s cubic-bezier(.22,.68,0,1.2) both; }
+  @keyframes msgIn {
+    from { opacity:0; transform:translateY(12px) scale(0.97); }
+    to { opacity:1; transform:none; }
+  }
+  .msg.ai { align-items:flex-start; }
+  .msg.user { flex-direction:row-reverse; }
+  .msg-avatar {
+    width:32px; height:32px; border-radius:50%;
+    background:linear-gradient(135deg,#5b7cf6,#a78bfa);
+    display:flex; align-items:center; justify-content:center;
+    font-size:15px; flex-shrink:0; margin-top:2px;
+  }
+  .msg.user .msg-avatar { background:var(--surface); font-size:14px; }
+  .bubble {
+    max-width:82%; padding:14px 18px; border-radius:18px;
+    font-size:15px; line-height:1.65;
+  }
+  .msg.ai .bubble {
+    background:var(--white); border:1px solid var(--border);
+    border-top-left-radius:4px; color:var(--text); box-shadow:var(--shadow);
+  }
+  .msg.user .bubble {
+    background:var(--accent); color:#fff;
+    border-top-right-radius:4px;
+  }
+  .bubble em { font-style:normal; color:var(--accent); font-weight:600; }
+  .msg.user .bubble em { color:#c5d4ff; }
+  .typing { display:flex; gap:5px; align-items:center; padding:14px 18px; }
+  .typing span {
+    width:8px; height:8px; background:var(--muted);
+    border-radius:50%; animation:bounce 1.2s infinite ease-in-out;
+  }
+  .typing span:nth-child(2) { animation-delay:0.2s; }
+  .typing span:nth-child(3) { animation-delay:0.4s; }
+  @keyframes bounce {
+    0%,60%,100% { transform:translateY(0); opacity:0.4; }
+    30% { transform:translateY(-6px); opacity:1; }
+  }
+  .q-card { margin-top:12px; }
+  .q-hint { font-size:12px; color:var(--muted); margin-bottom:10px; display:flex; align-items:center; gap:6px; }
+  .q-hint::before { content:''; display:inline-block; width:6px; height:6px; background:var(--accent2); border-radius:50%; }
+  .options-list { display:flex; flex-direction:column; gap:8px; margin-bottom:14px; }
+  .opt-btn {
+    display:flex; align-items:center; gap:10px;
+    background:var(--surface); border:2px solid transparent;
+    border-radius:12px; padding:11px 14px; cursor:pointer;
+    font-family:inherit; font-size:14px; color:var(--text);
+    text-align:left; transition:all 0.15s; line-height:1.4;
+  }
+  .opt-btn:hover { background:var(--accent-light); border-color:var(--accent); color:var(--accent); }
+  .opt-btn.selected { background:var(--accent-light); border-color:var(--accent); color:var(--accent); font-weight:500; }
+  .opt-check {
+    width:20px; height:20px; border-radius:6px;
+    border:2px solid var(--border); flex-shrink:0;
+    display:flex; align-items:center; justify-content:center;
+    font-size:11px; transition:all 0.15s; background:var(--white);
+  }
+  .opt-btn.selected .opt-check { background:var(--accent); border-color:var(--accent); color:#fff; }
+  .open-area { margin-top:6px; }
+  .open-label { font-size:13px; color:var(--muted); margin-bottom:7px; font-weight:500; }
+  .open-textarea {
+    width:100%; background:var(--surface); border:2px solid var(--border);
+    border-radius:12px; padding:12px 14px; font-family:inherit;
+    font-size:14px; color:var(--text); resize:none; min-height:80px;
+    transition:border-color 0.15s; line-height:1.6;
+  }
+  .open-textarea:focus { outline:none; border-color:var(--accent); background:var(--white); }
+  .open-textarea::placeholder { color:var(--muted); }
+  .send-row { display:flex; justify-content:flex-end; margin-top:10px; }
+  .send-btn {
+    background:var(--accent); color:#fff; border:none;
+    border-radius:10px; padding:10px 22px; font-family:inherit;
+    font-size:14px; font-weight:600; cursor:pointer;
+    transition:all 0.15s; display:flex; align-items:center; gap:6px;
+  }
+  .send-btn:hover { background:#4a6be8; transform:translateY(-1px); }
+  .send-btn:disabled { opacity:0.4; cursor:not-allowed; transform:none; }
+  .result-card {
+    background:var(--white); border:1px solid var(--border);
+    border-radius:14px; padding:18px 20px; margin-top:10px;
+  }
+  .rc-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:10px; gap:10px; }
+  .rc-title { font-size:15px; font-weight:600; display:flex; align-items:center; gap:8px; }
+  .rc-badge { font-size:11px; font-weight:600; letter-spacing:0.5px; padding:3px 10px; border-radius:20px; flex-shrink:0; }
+  .badge-high { background:#fde8f0; color:#e0456a; }
+  .badge-medium { background:#fff3e0; color:#e07b00; }
+  .badge-low { background:#e6f9f2; color:#1a9e6b; }
+  .rc-bar { height:5px; background:var(--surface); border-radius:3px; margin-bottom:10px; overflow:hidden; }
+  .rc-fill { height:100%; border-radius:3px; transition:width 1s ease; }
+  .fill-high { background:linear-gradient(90deg,#f06292,#e0456a); }
+  .fill-medium { background:linear-gradient(90deg,#ffb347,#e07b00); }
+  .fill-low { background:linear-gradient(90deg,#34c98e,#1a9e6b); }
+  .rc-desc { font-size:13px; color:var(--muted); line-height:1.6; margin-bottom:12px; }
+  .rc-tips { display:flex; flex-direction:column; gap:7px; }
+  .tip-item { display:flex; gap:9px; align-items:flex-start; background:var(--surface); border-radius:9px; padding:9px 12px; font-size:13px; line-height:1.5; }
+  .tip-icon { flex-shrink:0; font-size:15px; }
+  .practice-grid { display:flex; flex-direction:column; gap:8px; margin-top:10px; }
+  .prac-card { background:var(--surface); border-radius:10px; padding:12px 14px; display:flex; gap:12px; align-items:flex-start; font-size:13px; }
+  .prac-num { font-size:18px; font-weight:700; color:var(--accent); opacity:0.4; line-height:1; min-width:24px; }
+  .prac-body strong { font-size:14px; font-weight:600; display:block; margin-bottom:2px; }
+  .prac-body span { color:var(--muted); line-height:1.5; }
+  .disclaimer-pill { background:#fffbf0; border:1px solid #ffe0a0; border-radius:12px; padding:12px 16px; font-size:13px; color:#a07000; line-height:1.6; margin-top:10px; }
+  .disclaimer-pill strong { color:#7a5200; }
+  .restart-btn { background:transparent; border:2px solid var(--border); color:var(--muted); border-radius:10px; padding:9px 20px; font-family:inherit; font-size:13px; cursor:pointer; transition:all 0.15s; margin-top:12px; font-weight:500; }
+  .restart-btn:hover { border-color:var(--accent); color:var(--accent); background:var(--accent-light); }
+  #bottom { height:1px; }
+  @media(max-width:500px) {
+    .bubble { max-width:94%; font-size:14px; }
+    .chat-window { padding:16px 10px 100px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="avatar">🌿</div>
+  <div class="topbar-info">
+    <strong>Heal Within</strong>
+    <span>● Online — here for you</span>
+  </div>
+  <div class="progress-wrap">
+    <span id="prog-text">0 / 8</span>
+    <div class="prog-bar"><div class="prog-fill" id="prog-fill" style="width:0%"></div></div>
+  </div>
+</div>
+
+<div class="chat-window" id="chat">
+  <div id="bottom"></div>
+</div>
+
+<script>
+const questions = [
+  {
+    id:'abandonment', category:'abandonment',
+    intro:"Before we begin — I want you to know this is a safe space. There are no right or wrong answers here. Take your time with each question and be as honest as you can with yourself. 💙\n\nReady? Let's start with something that touches a lot of people...",
+    text:"Think about a time when someone you cared about — a friend, a partner, a parent — became distant or suddenly unavailable. Maybe they stopped texting back, pulled away, or just felt \"gone.\"\n\nHow did that feel inside? Really sit with it before answering.",
+    hint:"Select everything that resonated (you can choose more than one):",
+    options:[
+      "I felt a sinking, panicky feeling — like the floor dropped out.",
+      "I immediately assumed I did something wrong.",
+      "I started checking my phone obsessively waiting for them.",
+      "I felt a deep loneliness, like I'd never be truly chosen.",
+      "I got angry — then felt guilty for being angry.",
+      "Honestly, it didn't shake me much — I gave them space."
+    ],
+    openPrompt:"In your own words... when someone you care about pulls away, what does that quiet voice inside you actually say?"
+  },
+  {
+    id:'control', category:'control',
+    text:"Imagine your plans suddenly change — your trip gets cancelled, your schedule is thrown off, or something important doesn't go the way you expected.\n\nNot a disaster. Just... things didn't go your way. Take a moment and really feel into what happens inside you.",
+    hint:"Pick the ones that honestly ring true:",
+    options:[
+      "I feel an instant wave of anxiety — like something bad is coming.",
+      "I go into fix-it mode immediately, trying to regain control.",
+      "I feel frustrated and it's hard to let it go for hours.",
+      "I feel unsafe somehow, even if logically I know I'm fine.",
+      "I blame myself for not preventing it.",
+      "I usually adapt without much trouble — change doesn't rattle me."
+    ],
+    openPrompt:"What does 'losing control' of a situation actually feel like in your body or mind? Describe it however feels right."
+  },
+  {
+    id:'trust', category:'trust',
+    text:"Think about someone you're close to — or someone you were once close to. There's a moment in every relationship where you have to decide: *Do I let them in? Do I really trust them?*\n\nDon't answer quickly. What genuinely goes through you when you reach that moment?",
+    hint:"Select what honestly happens for you:",
+    options:[
+      "I hold back — I share just enough to seem open, but I protect my real self.",
+      "I look for signs they'll eventually leave or betray me.",
+      "Past betrayals play on repeat in my mind.",
+      "I either trust too fast and get hurt, or I never trust at all.",
+      "I feel like being vulnerable will somehow be used against me.",
+      "I trust fairly naturally — people have to earn distrust, not trust."
+    ],
+    openPrompt:"Has someone ever broken your trust in a way that changed how you see relationships? You don't have to share details — just what it left behind in you."
+  },
+  {
+    id:'shame', category:'shame',
+    text:"You made a mistake. Maybe small — you said something awkward, forgot something important, or reacted in a way you regret.\n\nNow sit with that for a moment. Don't rush past it. What *actually* happens inside you afterward — not what you think should happen, but what does?",
+    hint:"Choose everything that reflects your experience:",
+    options:[
+      "I replay it over and over — cringing every time it surfaces.",
+      "I feel like a fundamentally flawed or bad person.",
+      "I apologize excessively, even when it wasn't fully my fault.",
+      "I want to disappear or hide from the person involved.",
+      "I hear a harsh inner voice say things I'd never say to a friend.",
+      "I feel it briefly, learn from it, and move on pretty easily."
+    ],
+    openPrompt:"What does that inner critical voice actually say to you? You can write it out — getting it out of your head and onto the page can help take away its power."
+  },
+  {
+    id:'hypervigilance', category:'hypervigilance',
+    text:"You're in a room with people — maybe a social event, a family gathering, or even just in public. Nobody has done anything wrong. Everything is technically fine.\n\nBut how does your body and mind *actually* feel? Be honest with yourself here — not how you appear, but what's happening inside.",
+    hint:"Pick what's honestly true for you:",
+    options:[
+      "I'm scanning the room — reading people's faces, moods, and energy.",
+      "I notice any shift in someone's tone and wonder what I did.",
+      "I feel physically tense — shoulders, jaw, stomach.",
+      "Part of me is always waiting for the thing that might go wrong.",
+      "I feel exhausted after social situations, like I was on guard the whole time.",
+      "I'm generally relaxed — I don't feel a need to stay on alert."
+    ],
+    openPrompt:"Is there a specific environment or situation where you feel most 'on edge'? What is it about that place or situation that keeps you guarded?"
+  },
+  {
+    id:'emotional', category:'emotional',
+    text:"A strong feeling comes up — maybe grief, rage, fear, or deep sadness. Not a thought *about* it, but the actual feeling rising up inside you.\n\nDon't answer from your head. Think back to a real moment and feel into what actually happened.",
+    hint:"Be honest with yourself — what actually happens?",
+    options:[
+      "I push it down and try to function like it's not there.",
+      "It overwhelms me — I can't think clearly when I'm emotional.",
+      "I lash out and then feel ashamed about how I reacted.",
+      "I go numb — I disconnect and feel almost nothing.",
+      "I feel it, it moves through me, and I can usually process it.",
+      "Emotions scare me — I don't know what I'd do if I truly let them out."
+    ],
+    openPrompt:"Growing up, what happened when you showed strong emotions? Were they welcomed, punished, ignored — or something else? This shapes so much."
+  },
+  {
+    id:'worth', category:'worth',
+    text:"Here's a harder one — and I want you to genuinely sit with it before answering.\n\nSomeone does something kind for you. They compliment you, choose you, prioritize you. No strings attached. They just... see you.\n\nHow does it *actually* land inside you? Not how it looks on the outside — what happens in there?",
+    hint:"What honestly goes through you?",
+    options:[
+      "I feel suspicious — I wait for the catch.",
+      "I feel like they must not really know me yet.",
+      "I feel undeserving — like I somehow tricked them.",
+      "I deflect, minimize, or laugh it off instead of receiving it.",
+      "I feel warmth, but it's fragile — I worry it'll be taken away.",
+      "I receive it genuinely and feel good — it feels natural and right."
+    ],
+    openPrompt:"If you were completely honest with yourself — do you believe you deserve to be loved and chosen, exactly as you are right now? What comes up when you sit with that question?"
+  },
+  {
+    id:'dissociation', category:'dissociation',
+    text:"Last question — and it's one most people don't talk about.\n\nDo you ever feel... disconnected? Like you're watching your life from the outside, or like things feel slightly unreal? Like you're going through the motions but not quite *there* — present in body, absent in self?\n\nThink carefully. This one is subtle.",
+    hint:"Select what you recognize in yourself:",
+    options:[
+      "Yes — sometimes I feel like I'm watching myself from outside my body.",
+      "I go through whole days on autopilot and barely remember them.",
+      "During conflict or stress I just... go blank. I feel nothing.",
+      "I sometimes feel like life isn't real — slightly off, like a dream.",
+      "I lose track of time and can't account for what I was doing.",
+      "I feel pretty present and grounded — this doesn't really apply to me."
+    ],
+    openPrompt:"When do you feel most 'checked out' or numb? And when — if ever — do you feel most truly present, fully alive, and like yourself?"
+  }
+];
+
+const traumaProfiles = {
+  abandonment:{name:"Abandonment Wound",icon:"🌿",desc:"You carry a deep fear that people will leave — rooted in early experiences where love or presence felt inconsistent or unpredictable. This isn't weakness. It's a wound that kept you watchful.",tips:[{icon:"🤝",text:"Practice letting safe people show up for you — one small vulnerability at a time."},{icon:"📓",text:"Journal about the earliest memory of feeling left behind. What did you need then?"},{icon:"🧘",text:"When panic rises, place a hand on your chest: 'I am here. I am okay right now.'"},{icon:"🛋️",text:"Attachment-based therapy can rewire the core belief that you'll always be left."}]},
+  control:{name:"Safety & Control Wound",icon:"⚡",desc:"Your nervous system learned that chaos = danger. Controlling your environment was once how you stayed safe. The work now is teaching your body that you can tolerate uncertainty — and survive it.",tips:[{icon:"🌬️",text:"Box breathing: 4 counts in, hold, out, hold. It tells your body 'the threat is over.'"},{icon:"🗓️",text:"Create gentle, comforting routines — not rigid control, but predictable calm."},{icon:"🔍",text:"Ask: 'Is this danger real right now, or is it a memory of danger?'"},{icon:"🌱",text:"Mindfulness helps you stay in the present instead of bracing for what might go wrong."}]},
+  trust:{name:"Betrayal Trauma",icon:"🔒",desc:"Closeness once meant risk. Someone who should have been safe wasn't — and your psyche remembers. Rebuilding trust doesn't mean being naive. It means slowly, carefully learning who is safe.",tips:[{icon:"⏱️",text:"Extend small vulnerabilities to people. Watch how they respond before going deeper."},{icon:"📝",text:"List people who have been consistent and trustworthy. Evidence of safety exists."},{icon:"💬",text:"Practice naming your needs: 'It matters to me that...' Trust grows through honesty."},{icon:"🌊",text:"Somatic therapy helps release the physical armor your body built to protect you."}]},
+  shame:{name:"Deep Shame Wound",icon:"🌑",desc:"Not 'I made a mistake' — but 'I am a mistake.' This core belief was planted early, often through criticism, neglect, or conditional love. It's not the truth of who you are. It's a wound that needs light.",tips:[{icon:"🫂",text:"Write yourself a compassionate letter — the kind you'd write a dear friend in pain."},{icon:"🗺️",text:"Locate shame in your body. Naming it and placing it helps loosen its grip."},{icon:"🤲",text:"Shame dissolves in the presence of a safe witness. Share with one trusted person."},{icon:"📚",text:"Inner child work: the child you were needed care, not judgment. Give it now."}]},
+  hypervigilance:{name:"Hypervigilance Pattern",icon:"⚠️",desc:"You've been on guard for so long you might not even notice it anymore. Your nervous system is doing its job — it learned that staying alert kept you safe. Now it just needs to learn that safety is possible.",tips:[{icon:"🌿",text:"5-4-3-2-1 grounding: name 5 things you see, 4 you feel, 3 you hear, 2 you smell, 1 you taste."},{icon:"🏃",text:"Running, shaking, or cold water helps your body discharge stored threat energy."},{icon:"🛁",text:"Create one physical space that is only calm — retrain your nervous system to rest."},{icon:"🧠",text:"EMDR therapy is highly effective for hypervigilance rooted in trauma."}]},
+  emotional:{name:"Emotional Dysregulation",icon:"🌊",desc:"Emotions feel too big, or you can't feel them at all. This often means they were never safe to feel — they were punished, ignored, or never modeled. Your feelings are valid. Learning to hold them is a skill, and skills are learnable.",tips:[{icon:"🌡️",text:"Name feelings precisely using a Feelings Wheel — specificity reduces emotional intensity."},{icon:"⏸️",text:"When flooded, say 'I need 5 minutes' and step away before responding."},{icon:"🎵",text:"Music and movement process emotion through the body, bypassing the overwhelmed mind."},{icon:"🧩",text:"DBT (Dialectical Behavior Therapy) teaches emotion regulation — many free workbooks exist."}]},
+  worth:{name:"Core Unworthiness Wound",icon:"💔",desc:"Somewhere along the way, you were taught — through neglect, absence, or conditional love — that you had to earn the right to be loved. That lesson was wrong. You were always enough.",tips:[{icon:"✍️",text:"Write real evidence of your value: 'I am someone who...' — specific and true, not toxic positivity."},{icon:"🪞",text:"Look at yourself gently. Practice seeing yourself through the eyes of someone who loves you."},{icon:"🌱",text:"Track 3 small things daily that show your capability, care, or courage."},{icon:"🛋️",text:"Schema therapy directly targets core beliefs like unworthiness — deeply effective."}]},
+  dissociation:{name:"Dissociation Pattern",icon:"🌫️",desc:"Checking out was once your superpower — it protected you from pain that was too much to bear. Now it keeps you from feeling fully alive. Coming back into your body is possible, and it can be done gently.",tips:[{icon:"🧊",text:"Cold water on wrists or face can bring you back to the present in seconds."},{icon:"👣",text:"Yoga, gentle dance, or walking barefoot on grass rebuilds the mind-body connection."},{icon:"🫀",text:"Set a timer 3x daily: stop, breathe, ask 'What am I feeling right now?'"},{icon:"🧠",text:"IFS (Internal Family Systems) therapy is especially powerful for dissociation."}]}
+};
+
+const dailyPractices = [
+  {title:"Morning Body Scan",desc:"Before picking up your phone, spend 2 minutes noticing how your body feels. No judgment — just notice."},
+  {title:"Emotion Naming",desc:"Three times a day, pause and ask: 'What am I feeling right now?' Name it as specifically as you can."},
+  {title:"Self-Compassion Moment",desc:"When you catch yourself being harsh with yourself, say: 'This is a moment of suffering. May I be kind to myself.'"},
+  {title:"Evening Reflection",desc:"Before sleep, write one thing you handled today — no matter how small. Build your evidence of resilience."},
+  {title:"Safe Place Visualization",desc:"Close your eyes for 3 minutes. Picture a place where you feel completely safe. Notice every detail."},
+  {title:"Gratitude for Surviving",desc:"Write: 'I have survived...' — acknowledge the real strength it took to get to today."},
+  {title:"One Connection",desc:"Send one genuine message to someone you care about. Human connection is medicine."}
+];
+
+let currentQ = 0;
+let answers = {};
+
+function scrollBottom() {
+  setTimeout(() => { document.getElementById('bottom').scrollIntoView({behavior:'smooth'}); }, 80);
+}
+
+function addMsg(role, contentFn, delay = 0) {
+  return new Promise(resolve => {
+    setTimeout(() => {
+      const chat = document.getElementById('chat');
+      const bottom = document.getElementById('bottom');
+      const wrap = document.createElement('div');
+      wrap.className = `msg ${role}`;
+      const av = document.createElement('div');
+      av.className = 'msg-avatar';
+      av.textContent = role === 'ai' ? '🌿' : '👤';
+      const bub = document.createElement('div');
+      bub.className = 'bubble';
+      contentFn(bub);
+      wrap.appendChild(av);
+      wrap.appendChild(bub);
+      chat.insertBefore(wrap, bottom);
+      scrollBottom();
+      resolve(bub);
+    }, delay);
+  });
+}
+
+function showTyping() {
+  const chat = document.getElementById('chat');
+  const bottom = document.getElementById('bottom');
+  const wrap = document.createElement('div');
+  wrap.className = 'msg ai';
+  wrap.id = 'typing-indicator';
+  const av = document.createElement('div');
+  av.className = 'msg-avatar';
+  av.textContent = '🌿';
+  const bub = document.createElement('div');
+  bub.className = 'bubble typing';
+  bub.innerHTML = '<span></span><span></span><span></span>';
+  wrap.appendChild(av);
+  wrap.appendChild(bub);
+  chat.insertBefore(wrap, bottom);
+  scrollBottom();
+}
+
+function removeTyping() {
+  const el = document.getElementById('typing-indicator');
+  if (el) el.remove();
+}
+
+async function aiSay(html, delay = 700) {
+  showTyping();
+  await new Promise(r => setTimeout(r, delay));
+  removeTyping();
+  await addMsg('ai', bub => { bub.innerHTML = html; });
+}
+
+async function showQuestion(idx) {
+  const q = questions[idx];
+  const total = questions.length;
+  document.getElementById('prog-text').textContent = `${idx} / ${total}`;
+  document.getElementById('prog-fill').style.width = `${(idx / total) * 100}%`;
+
+  if (q.intro) {
+    await aiSay(q.intro.replace(/\n/g, '<br>'), 800);
+    await new Promise(r => setTimeout(r, 300));
+  }
+
+  await addMsg('ai', bub => {
+    const text = q.text.replace(/\*(.*?)\*/g, '<em>$1</em>').replace(/\n/g, '<br>');
+    bub.innerHTML = `<div style="margin-bottom:12px">${text}</div>`;
+
+    const card = document.createElement('div');
+    card.className = 'q-card';
+
+    const hint = document.createElement('div');
+    hint.className = 'q-hint';
+    hint.textContent = q.hint;
+    card.appendChild(hint);
+
+    const optList = document.createElement('div');
+    optList.className = 'options-list';
+    const selected = new Set();
+
+    q.options.forEach((opt, i) => {
+      const btn = document.createElement('button');
+      btn.className = 'opt-btn';
+      btn.innerHTML = `<span class="opt-check"></span>${opt}`;
+      btn.onclick = () => {
+        if (selected.has(i)) {
+          selected.delete(i);
+          btn.classList.remove('selected');
+          btn.querySelector('.opt-check').textContent = '';
+        } else {
+          selected.add(i);
+          btn.classList.add('selected');
+          btn.querySelector('.opt-check').textContent = '✓';
+        }
+      };
+      optList.appendChild(btn);
+    });
+
+    card.appendChild(optList);
+
+    const openArea = document.createElement('div');
+    openArea.className = 'open-area';
+    openArea.innerHTML = `<div class="open-label">✏️ ${q.openPrompt}</div>`;
+    const ta = document.createElement('textarea');
+    ta.className = 'open-textarea';
+    ta.placeholder = 'Take your time... there is no rush and no judgment here.';
+    ta.rows = 3;
+    openArea.appendChild(ta);
+    card.appendChild(openArea);
+
+    const row = document.createElement('div');
+    row.className = 'send-row';
+    const sendBtn = document.createElement('button');
+    sendBtn.className = 'send-btn';
+    sendBtn.innerHTML = 'Continue →';
+    sendBtn.onclick = async () => {
+      const chosenLabels = [...selected].map(i => q.options[i]);
+      const openText = ta.value.trim();
+
+      answers[q.id] = {
+        category: q.category,
+        score: computeScore(q.id, selected),
+        chosen: chosenLabels,
+        openText
+      };
+
+      card.querySelectorAll('button, textarea').forEach(el => el.disabled = true);
+      sendBtn.style.opacity = '0.4';
+
+      const userSummary = chosenLabels.length
+        ? `<span style="font-size:13px;opacity:0.85">${chosenLabels.join('<br>')}</span>${openText ? `<br><br><em style="font-style:italic;opacity:0.8">"${openText}"</em>` : ''}`
+        : (openText ? `<em style="font-style:italic">"${openText}"</em>` : 'Skipped the options.');
+
+      await addMsg('user', bub => { bub.innerHTML = userSummary; }, 200);
+
+      const acks = [
+        "Thank you for sharing that. 💙",
+        "I hear you. That takes courage to look at.",
+        "That matters. Sit with it for a moment.",
+        "I appreciate your honesty with yourself.",
+        "You're doing something brave by reflecting on this.",
+        "That's really valuable self-awareness.",
+        "Thank you — that's not easy to admit.",
+        "You're doing beautifully. Keep going. 🌱"
+      ];
+      await aiSay(acks[idx % acks.length], 700);
+
+      currentQ++;
+      if (currentQ < questions.length) {
+        await new Promise(r => setTimeout(r, 300));
+        showQuestion(currentQ);
+      } else {
+        await new Promise(r => setTimeout(r, 400));
+        showResults();
+      }
+    };
+
+    row.appendChild(sendBtn);
+    card.appendChild(row);
+    bub.appendChild(card);
+  }, 700);
+}
+
+function computeScore(id, selectedSet) {
+  const q = questions.find(q => q.id === id);
+  const lastIdx = q.options.length - 1;
+  if (selectedSet.has(lastIdx) && selectedSet.size === 1) return 0;
+  const nonOkay = [...selectedSet].filter(i => i !== lastIdx);
+  return Math.min(nonOkay.length, 3);
+}
+
+async function showResults() {
+  document.getElementById('prog-text').textContent = '8 / 8';
+  document.getElementById('prog-fill').style.width = '100%';
+
+  await aiSay("You've answered all 8 questions. That took real honesty — with yourself, which is always the hardest kind. 💙<br><br>Let me share what I noticed in your responses...", 1000);
+
+  const sorted = Object.entries(answers)
+    .map(([id, data]) => ({ id, ...data }))
+    .sort((a, b) => b.score - a.score);
+
+  await addMsg('ai', bub => {
+    bub.innerHTML = `<strong style="font-size:16px">Here's what your responses reveal:</strong>`;
+    sorted.forEach(({ id, score, category }) => {
+      const profile = traumaProfiles[category];
+      if (!profile) return;
+      const pct = Math.round((score / 3) * 100);
+      const level = score >= 3 ? 'high' : score >= 1 ? 'medium' : 'low';
+      const levelLabel = level === 'high' ? 'Strong Pattern' : level === 'medium' ? 'Present' : 'Mild / Not Present';
+      const card = document.createElement('div');
+      card.className = 'result-card';
+      card.innerHTML = `
+        <div class="rc-header">
+          <div class="rc-title">${profile.icon} ${profile.name}</div>
+          <span class="rc-badge badge-${level}">${levelLabel}</span>
+        </div>
+        <div class="rc-bar"><div class="rc-fill fill-${level}" style="width:0%" data-pct="${pct}"></div></div>
+        <div class="rc-desc">${profile.desc}</div>
+        <div class="rc-tips">${profile.tips.map(t=>`<div class="tip-item"><span class="tip-icon">${t.icon}</span><span>${t.text}</span></div>`).join('')}</div>
+      `;
+      bub.appendChild(card);
+    });
+    setTimeout(() => {
+      document.querySelectorAll('.rc-fill').forEach(el => { el.style.width = el.dataset.pct + '%'; });
+    }, 300);
+  }, 1200);
+
+  await aiSay("These patterns aren't labels or diagnoses — they're maps. Understanding the shape of your wounds is the first and most important step to healing them. 🌱<br><br>Here are some daily practices that can help:", 1500);
+
+  await addMsg('ai', bub => {
+    bub.innerHTML = '<strong style="font-size:15px">Your Daily Healing Routine</strong>';
+    const grid = document.createElement('div');
+    grid.className = 'practice-grid';
+    dailyPractices.sort(() => Math.random() - 0.5).slice(0, 5).forEach((p, i) => {
+      const card = document.createElement('div');
+      card.className = 'prac-card';
+      card.innerHTML = `<div class="prac-num">0${i+1}</div><div class="prac-body"><strong>${p.title}</strong><span>${p.desc}</span></div>`;
+      grid.appendChild(card);
+    });
+    bub.appendChild(grid);
+
+    const disc = document.createElement('div');
+    disc.className = 'disclaimer-pill';
+    disc.innerHTML = `<strong>A gentle reminder:</strong> This reflection is a starting point, not a clinical diagnosis. If any of this resonated deeply, please consider speaking with a therapist — you deserve real, personalized care. You've already done something brave today just by looking honestly at yourself. 💛`;
+    bub.appendChild(disc);
+
+    const restart = document.createElement('button');
+    restart.className = 'restart-btn';
+    restart.textContent = '↺ Start over';
+    restart.onclick = () => location.reload();
+    bub.appendChild(restart);
+  }, 800);
+}
+
+async function init() {
+  await aiSay("Hi there 👋 I'm really glad you're here.<br><br>This is a space just for you — no pressure, no judgment, completely private. We're going to explore some patterns together that might help you understand yourself a little better.", 600);
+  await new Promise(r => setTimeout(r, 200));
+  showQuestion(0);
+}
+
+init();
+</script>
+</body>
+</html>
